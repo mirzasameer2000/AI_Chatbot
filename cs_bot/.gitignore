@@ -1,0 +1,104 @@
+# --- Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+
+# --- Build artifacts
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+develop-eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+.tox/
+.nox/
+.hypothesis/
+
+# --- Django
+*.log
+local_settings.py
+*.sqlite3
+*.sqlite3-journal
+media/
+staticfiles/
+data/
+media/
+
+# --- Virtual Environments
+venv/
+.venv/
+ENV/
+env/
+.env
+*.env
+
+# --- Node / RN
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp/
+.pnp.js
+.yarn/
+.yarn-integrity
+.npm
+.eslintcache
+.expo/
+web-build/
+dist/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# --- IDE / editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.directory
+
+# --- MongoDB
+*.mongodb
+mongod.lock
+mongod.pid
+mongod.log
+
+# --- Logs
+logs/
+!logs/.gitkeep
+*.log
+**/logs/
+!**/logs/.gitkeep
+
+# --- Misc
+imp_notes
+.windsurfrules
+.python-version
+.tool-versions
+
+
+*.zip

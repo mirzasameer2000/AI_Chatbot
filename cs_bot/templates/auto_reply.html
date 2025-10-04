@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+
+<body style="font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;line-height:1.5;">
+    <p>Hello{{ ticket.email|default:"" }},</p>
+    <p>Thanks for contacting support. We created your ticket <strong>#{{ ticket.id }}</strong>.</p>
+    <p>{{ reply_text }}</p>
+    <hr>
+    <p style="color:#666;font-size:12px;">
+        Subject: {{ ticket.subject|default:"(no subject)" }}<br>
+        Category: {{ ticket.category.name|default:"Uncategorized" }}<br>
+        Priority: {{ ticket.priority }}
+    </p>
+</body>
+
+</html>

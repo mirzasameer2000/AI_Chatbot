@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CS Bot • Analytics</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            background: #f7f7fb;
+        }
+
+        .card {
+            border: none;
+        }
+
+        .kpi {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        canvas {
+            max-height: 380px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container py-5">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h1 class="h3 mb-0">Customer Service Bot • Analytics</h1>
+            <a class="btn btn-outline-secondary" href="/">Back to Console</a>
+        </div>
+
+        <div id="warning" class="alert alert-warning d-none"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="text-muted mb-1">Total Tickets</div>
+                        <div id="kpiTotal" class="kpi">—</div>
+                        <hr>
+                        <div class="text-muted mb-1">Resolved Tickets</div>
+                        <div id="kpiResolved" class="kpi">—</div>
+                        <hr>
+                        <div class="text-muted mb-1">Avg. Response (min)</div>
+                        <div id="kpiResp" class="kpi">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">Issues by Category</h2>
+                        <canvas id="catChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">Tickets by Priority</h2>
+                        <canvas id="prioChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h2 class="h5 mb-3">Last Response</h2>
+                        <pre id="raw" class="bg-body-tertiary p-3 rounded small"
+                            style="max-height:320px;overflow:auto;"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+
+        function toPairs(objOrArray) {
+            if (Array.isArray(objOrArray)) {
+                // expect [{name,count}] style
+                return [objOrArray.map(x => x.name || x.label || '—'), objOrArray.map(x => x.count || x.value || 0)];
+            }
+            if (objOrArray && typeof objOrArray === 'object') {
+                const labels = Object.keys(objOrArray);
+                return [labels, labels.map(k => objOrArray[k])];
+            }
+            return [[], []];
+        }
+
+        async function load() {
+            let res, data;
+            try {
+                res = await fetch('/api/analytics/summary/');
+                data = await res.json();
+            } catch (e) {
+                $('warning').classList.remove('d-none');
+                $('warning').textContent = 'Could not load /api/analytics/summary/.';
+                return;
+            }
+
+            $('raw').textContent = JSON.stringify(data, null, 2);
+
+            // KPIs (fall back gracefully if keys differ)
+            $('kpiTotal').textContent = data.total_tickets ?? data.total ?? '—';
+            $('kpiResolved').textContent = data.resolved_tickets ?? data.resolved ?? '—';
+            $('kpiResp').textContent = data.avg_response_minutes ?? data.avg_response ?? '—';
+
+            // Category chart
+            const [catLabels, catValues] = toPairs(data.by_category || data.categories);
+            new Chart($('catChart'), {
+                type: 'bar',
+                data: { labels: catLabels, datasets: [{ label: 'Tickets', data: catValues }] },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            // Priority chart
+            const [prioLabels, prioValues] = toPairs(data.by_priority || data.priorities);
+            new Chart($('prioChart'), {
+                type: 'doughnut',
+                data: { labels: prioLabels, datasets: [{ data: prioValues }] },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        load();
+    </script>
+</body>
+
+</html>

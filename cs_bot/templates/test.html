@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CS Bot • Test Console</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f7f7fb;
+        }
+
+        .card {
+            border: none;
+        }
+
+        .toast-container {
+            z-index: 1080;
+        }
+
+        pre {
+            max-height: 420px;
+            overflow: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container py-5">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h1 class="h3 mb-0">Customer Service Bot • Test Console</h1>
+            <button class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#settingsPane">
+                Settings
+            </button>
+        </div>
+
+        <!-- Settings -->
+        <div id="settingsPane" class="collapse">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">API Keys & Options</h2>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Ingest API Key (X-API-Key)</label>
+                            <input type="password" class="form-control" id="ingestKey"
+                                placeholder="required to call /api/tickets/ingest/">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">OpenAI API Key</label>
+                            <input type="password" class="form-control" id="openaiKey" placeholder="sk-...">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Gemini API Key</label>
+                            <input type="password" class="form-control" id="geminiKey" placeholder="AIza...">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="sendProviderKey" checked>
+                                <label class="form-check-label" for="sendProviderKey">
+                                    Include the selected provider's API key with each request
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex gap-2">
+                        <button class="btn btn-primary" id="saveSettingsBtn">Save settings</button>
+                        <button class="btn btn-outline-danger" id="clearSettingsBtn">Clear</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Console -->
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">LLM Provider</label>
+                        <select class="form-select" id="provider">
+                            <option value="mock">Mock (free)</option>
+                            <option value="openai">OpenAI (ChatGPT)</option>
+                            <option value="gemini">Gemini</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Model (optional)</label>
+                        <input class="form-control" id="model" placeholder="e.g., local-rule, gpt-4o, gemini-1.5-pro">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Email (optional)</label>
+                        <input class="form-control" id="email" placeholder="user@example.com">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Subject (optional)</label>
+                        <input class="form-control" id="subject" placeholder="Short subject">
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Message</label>
+                        <textarea id="message" class="form-control" rows="5"
+                            placeholder="Describe your issue..."></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3 d-flex align-items-center gap-2">
+                    <button id="submitBtn" class="btn btn-primary">
+                        <span class="spinner-border spinner-border-sm me-2 d-none" id="btnSpinner" role="status"
+                            aria-hidden="true"></span>
+                        Send
+                    </button>
+                    <button id="clearBtn" class="btn btn-outline-secondary">Clear</button>
+                </div>
+
+                <hr class="my-4">
+                <div id="result" class="alert d-none" role="alert"></div>
+                <pre id="json" class="bg-body-secondary p-3 rounded small"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="liveToast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite"
+            aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toastBody">Saved.</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // --- helpers ---
+        const $ = (id) => document.getElementById(id);
+        const toast = new bootstrap.Toast($('liveToast'));
+
+        function showToast(msg) {
+            $('toastBody').textContent = msg;
+            toast.show();
+        }
+
+        function saveSettings() {
+            const settings = {
+                ingestKey: $('ingestKey').value,
+                openaiKey: $('openaiKey').value,
+                geminiKey: $('geminiKey').value,
+                sendProviderKey: $('sendProviderKey').checked
+            };
+            localStorage.setItem('csbot_settings', JSON.stringify(settings));
+            showToast('Settings saved.');
+        }
+
+        function loadSettings() {
+            const raw = localStorage.getItem('csbot_settings');
+            if (!raw) return;
+            try {
+                const s = JSON.parse(raw);
+                $('ingestKey').value = s.ingestKey || '';
+                $('openaiKey').value = s.openaiKey || '';
+                $('geminiKey').value = s.geminiKey || '';
+                $('sendProviderKey').checked = !!s.sendProviderKey;
+            } catch { /* ignore */ }
+        }
+
+        function clearSettings() {
+            localStorage.removeItem('csbot_settings');
+            $('ingestKey').value = '';
+            $('openaiKey').value = '';
+            $('geminiKey').value = '';
+            $('sendProviderKey').checked = true;
+            showToast('Settings cleared.');
+        }
+
+        // Optional UX: update model placeholder when provider changes
+        function updateModelHint() {
+            const p = $('provider').value;
+            const model = $('model');
+            if (p === 'openai') model.placeholder = 'e.g., gpt-4o, gpt-4o-mini';
+            else if (p === 'gemini') model.placeholder = 'e.g., gemini-1.5-pro, gemini-1.5-flash';
+            else model.placeholder = 'e.g., local-rule';
+        }
+
+        async function ingest() {
+            const provider = $('provider').value;
+            const payload = {
+                provider,
+                model: $('model').value || undefined,   // <-- added
+                email: $('email').value || undefined,
+                subject: $('subject').value || undefined,
+                message: $('message').value
+            };
+
+            try {
+                const s = JSON.parse(localStorage.getItem('csbot_settings') || '{}');
+                if (s && s.sendProviderKey) {
+                    if (provider === 'openai' && s.openaiKey) payload.openai_api_key = s.openaiKey;
+                    if (provider === 'gemini' && s.geminiKey) payload.gemini_api_key = s.geminiKey;
+                }
+            } catch { /* ignore */ }
+
+            const headers = { 'Content-Type': 'application/json' };
+            const ingestKey = $('ingestKey').value || (JSON.parse(localStorage.getItem('csbot_settings') || '{}').ingestKey || '');
+            if (ingestKey) headers['X-API-Key'] = ingestKey;
+
+            // UX: spinner
+            $('submitBtn').disabled = true;
+            $('btnSpinner').classList.remove('d-none');
+
+            let data, ok = false, statusText = '';
+            try {
+                const res = await fetch('/api/tickets/ingest/', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+                statusText = res.status + ' ' + res.statusText;
+                data = await res.json().catch(() => ({}));
+                ok = res.ok;
+            } catch (e) {
+                data = { detail: e.message || 'Network error' };
+            } finally {
+                $('submitBtn').disabled = false;
+                $('btnSpinner').classList.add('d-none');
+            }
+
+            const alert = $('result');
+            alert.classList.remove('d-none', 'alert-danger', 'alert-success', 'alert-warning');
+
+            if (ok) {
+                alert.classList.add('alert-success');
+                const msg = data?.auto_reply ? 'Automated reply suggested' : 'Ticket created, no auto-reply';
+                alert.innerText = msg;
+            } else {
+                const needsKey = !headers['X-API-Key'];
+                alert.classList.add(needsKey ? 'alert-warning' : 'alert-danger');
+                alert.innerText = needsKey
+                    ? 'Missing Ingest API Key. Add it in Settings, then try again.'
+                    : 'Error: ' + (data?.detail || statusText || 'Request failed');
+            }
+
+            $('json').textContent = JSON.stringify(data, null, 2);
+        }
+
+        function clearForm() {
+            $('email').value = '';
+            $('subject').value = '';
+            $('message').value = '';
+            $('result').classList.add('d-none');
+            $('json').textContent = '';
+        }
+
+        // wire up
+        $('saveSettingsBtn').addEventListener('click', saveSettings);
+        $('clearSettingsBtn').addEventListener('click', clearSettings);
+        $('submitBtn').addEventListener('click', ingest);
+        $('clearBtn').addEventListener('click', clearForm);
+        $('provider').addEventListener('change', updateModelHint);
+
+        loadSettings();
+        updateModelHint();
+    </script>
+</body>
+
+</html>
